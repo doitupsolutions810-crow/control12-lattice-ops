@@ -96,3 +96,35 @@ def evaluate_sandbox_request(agent: str, capability: str, *,
     decision["allowed"] = True
     decision["reason"] = "sandbox_policy_allow"
     return decision
+
+
+def capabilities_are_subset(parent_capabilities, child_capabilities) -> bool:
+    """Return true only when delegation cannot add a capability."""
+    if not isinstance(parent_capabilities, (list, tuple, set)):
+        return False
+    if not isinstance(child_capabilities, (list, tuple, set)):
+        return False
+    if any(not isinstance(item, str) or not item for item in parent_capabilities):
+        return False
+    if any(not isinstance(item, str) or not item for item in child_capabilities):
+        return False
+    parent = set(parent_capabilities)
+    child = set(child_capabilities)
+    return len(parent) == len(parent_capabilities) and len(child) == len(child_capabilities) and child.issubset(parent)
+
+
+def evaluate_delegation(parent_capabilities, child_capabilities) -> dict:
+    """Evaluate a child-agent request under the non-amplification invariant."""
+    allowed = capabilities_are_subset(parent_capabilities, child_capabilities)
+    missing = []
+    if isinstance(parent_capabilities, (list, tuple, set)) and isinstance(child_capabilities, (list, tuple, set)):
+        try:
+            missing = sorted(set(child_capabilities) - set(parent_capabilities))
+        except TypeError:
+            missing = ["<invalid-capability>"]
+    return {
+        "schema": "avrone-i2.delegation-decision/v1",
+        "allowed": allowed,
+        "reason": "capabilities_attenuated" if allowed else "child_capability_amplification_or_invalid_input",
+        "ungranted_capabilities": missing,
+    }
