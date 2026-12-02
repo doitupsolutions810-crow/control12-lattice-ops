@@ -9,7 +9,7 @@ on:
       - "tests/test_avrone_i2_sandbox_policy.py"
       - ".github/workflows/avrone-i2-sandbox-policy.yml"
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - "control-plane/avrone-i2-sandbox-policy.json"
       - "control-plane/avrone_i2_sandbox_policy.py"
