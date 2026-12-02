@@ -95,3 +95,23 @@ def test_malformed_delegation_inputs_fail_closed():
     assert not policy.capabilities_are_subset(["research.search"], [""])
     assert not policy.capabilities_are_subset("research.search", ["research.search"])
     assert not policy.capabilities_are_subset(["research.search"], ["research.search", "research.search"])
+
+
+def test_deny_overrides_allow_even_for_a_misconfigured_role():
+    policy = load_policy_module()
+    misconfigured = {
+        "schema": "avrone-i2.sandbox-policy/v1",
+        "absolute_denials": ["secret.read"],
+        "agents": {
+            "test-role": {
+                "allow": ["secret.read"],
+                "deny": ["secret.read"]
+            }
+        },
+        "network": {"allowed_gateways": []}
+    }
+    result = policy.evaluate_sandbox_request(
+        "test-role", "secret.read", policy=misconfigured
+    )
+    assert result["allowed"] is False
+    assert result["reason"] == "absolute_denial"
