@@ -1,0 +1,58 @@
+{
+  "schema": "avrone-i2.sandbox-policy/v1",
+  "autonomy_profile": "sandbox",
+  "default_decision": "deny",
+  "deny_overrides_allow": true,
+  "production_mutation": false,
+  "direct_internet_egress": false,
+  "network": {
+    "mode": "proxy_only",
+    "allowed_gateways": [
+      "https://research-gateway.internal",
+      "https://crawl-gateway.internal"
+    ]
+  },
+  "agents": {
+    "supervisor": {
+      "allow": ["task.read", "task.delegate", "policy.request", "ledger.append"],
+      "deny": ["secret.read", "policy.modify", "deployment.execute", "production.execute"]
+    },
+    "researcher": {
+      "allow": ["research.search", "research.fetch", "evidence.write", "evidence.read", "network.search_gateway", "network.fetch_gateway"],
+      "deny": ["secret.read", "workspace.write", "deployment.execute", "production.execute"]
+    },
+    "analyst": {
+      "allow": ["evidence.read", "claim.propose", "verification.run", "price.observe"],
+      "deny": ["secret.read", "workspace.write", "deployment.execute", "production.execute"]
+    },
+    "coder": {
+      "allow": ["workspace.read", "workspace.write", "code.execute.sandbox", "tests.run", "artifact.propose"],
+      "deny": ["secret.read", "deployment.execute", "production.execute", "host.docker_socket"]
+    },
+    "verifier": {
+      "allow": ["evidence.read", "verification.run", "signature.verify", "sbom.verify", "provenance.verify", "attestation.verify"],
+      "deny": ["secret.read", "workspace.write", "deployment.execute", "production.execute"]
+    }
+  },
+  "absolute_denials": [
+    "secret.read",
+    "policy.modify",
+    "deployment.execute",
+    "production.execute",
+    "external.write",
+    "commerce.purchase",
+    "account.mutate",
+    "host.docker_socket",
+    "host.filesystem.write",
+    "network.direct",
+    "sandbox.escape"
+  ],
+  "invariants": {
+    "child_capabilities_must_be_subset_of_parent": true,
+    "agents_cannot_change_policy": true,
+    "agents_cannot_access_production_secrets": true,
+    "agents_cannot_deploy_or_merge": true,
+    "network_must_use_approved_gateway": true,
+    "sandbox_is_ephemeral": true
+  }
+}
