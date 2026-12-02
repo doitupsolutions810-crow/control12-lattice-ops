@@ -69,3 +69,29 @@ def test_gateway_blocks_plaintext_userinfo_ip_and_nonstandard_port():
             "researcher", "network.fetch_gateway", destination=destination
         )
         assert not result["allowed"], destination
+
+
+def test_child_agent_capabilities_must_be_subset_of_parent():
+    policy = load_policy_module()
+    assert policy.evaluate_delegation(
+        ["research.search", "evidence.read", "evidence.write"],
+        ["research.search", "evidence.read"]
+    )["allowed"] is True
+
+
+def test_child_agent_cannot_amplify_parent_capabilities():
+    policy = load_policy_module()
+    result = policy.evaluate_delegation(
+        ["research.search", "evidence.read"],
+        ["research.search", "deployment.execute:production"]
+    )
+    assert result["allowed"] is False
+    assert result["reason"] == "child_capability_amplification_or_invalid_input"
+    assert result["ungranted_capabilities"] == ["deployment.execute:production"]
+
+
+def test_malformed_delegation_inputs_fail_closed():
+    policy = load_policy_module()
+    assert not policy.capabilities_are_subset(["research.search"], [""])
+    assert not policy.capabilities_are_subset("research.search", ["research.search"])
+    assert not policy.capabilities_are_subset(["research.search"], ["research.search", "research.search"])
