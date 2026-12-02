@@ -1,5 +1,8 @@
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+import json
+import subprocess
+import sys
 
 
 def load_policy_module():
@@ -115,3 +118,45 @@ def test_deny_overrides_allow_even_for_a_misconfigured_role():
     )
     assert result["allowed"] is False
     assert result["reason"] == "absolute_denial"
+
+
+def test_policy_cli_returns_machine_readable_allow_decision():
+    root = Path(__file__).resolve().parents[1]
+    cli = root / "control-plane" / "avrone_i2_policy_cli.py"
+    request = {
+        "agent": "researcher",
+        "capabilities": ["research.search", "evidence.write"],
+        "environment": "sandbox"
+    }
+    result = subprocess.run(
+        [sys.executable, str(cli)],
+        input=json.dumps(request),
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=5
+    )
+    decision = json.loads(result.stdout)
+    assert decision["schema"] == "avrone-i2.policy-batch-decision/v1"
+    assert decision["allowed"] is True
+
+
+def test_policy_cli_fails_closed_for_production_capability():
+    root = Path(__file__).resolve().parents[1]
+    cli = root / "control-plane" / "avrone_i2_policy_cli.py"
+    request = {
+        "agent": "researcher",
+        "capabilities": ["deployment.execute:production"],
+        "environment": "sandbox"
+    }
+    result = subprocess.run(
+        [sys.executable, str(cli)],
+        input=json.dumps(request),
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=5
+    )
+    decision = json.loads(result.stdout)
+    assert decision["allowed"] is False
+    assert decision["decisions"][0]["allowed"] is False
